@@ -105,7 +105,7 @@ void lag::multiplyMxPartial(const Dmatrixf &a, const Dmatrixf &b, Dmatrixf &c, c
         c.reSize(b.w, a.h);
     }
 
-    if(chunk.x_end >= c.w || chunk.y_end >= c.h) return;
+    if(chunk.x_end > c.w || chunk.y_end > c.h) return;
 
     MXdata tmp; 
     for(int i = chunk.x_start; i < chunk.x_end; ++i){
@@ -132,7 +132,7 @@ void lag::multiplyMxPartialI(const Dmatrixf &a, const Dmatrixf &b, Dmatrixf &c, 
         c.reSize(b.w, a.h);
     }
 
-    if(chunk.x_end >= c.w || chunk.y_end >= c.h) return;
+    if(chunk.x_end > c.w || chunk.y_end > c.h) return;
 
     MXdata tmp; 
     for(int i = chunk.x_start; i < chunk.x_end; ++i){

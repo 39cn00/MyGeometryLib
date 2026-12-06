@@ -3,12 +3,20 @@
 #include "lageometry.h"
 
 //#define PTHREAD
+#define FORK
+//#define INTMX
+#define MXSIZE 1000
 
-#ifdef PTHREAD
+#ifdef FORK
+#define NAME "Fork"
+#include <unistd.h>
+#elifdef PTHREAD
 #define NAME "pThread"
 #include <pthread.h>
 #else
 #define NAME "Normal"
+//12657.268ms
+//11295.663ms
 #endif
 
 lag::Dmatrixf a;
@@ -18,17 +26,43 @@ lag::Dmatrixf c;
 void * threadFunction(void * arg){
 	lag::MxChunk * chunk = (lag::MxChunk *)arg;
 	lag::multiplyMxPartial(a, b, c, *chunk);
+    printf("%d, %d, %d, %d\n", chunk->x_end, chunk->x_start, chunk->y_end, chunk->y_start);
 
     return nullptr;
 }
 
 void runTest(){
 	const int noofch = 4;
+    lag::MxChunk chunks[noofch];
+    for(int i = 0; i < noofch; ++i){
+        chunks[i].x_start = 0;
+        chunks[i].x_end = MXSIZE;
 
-#ifdef PTHREAD
+        chunks[i].y_start = (MXSIZE / noofch) * (i);
+        chunks[i].y_end = (MXSIZE / noofch) * (i + 1);
+    }
+#ifdef FORK
 
-	pthread_t thread1, thread2;	
+#elifdef PTHREAD
+
+	pthread_t threads[noofch];
+    for(int i = 0; i < noofch; ++i){
+        pthread_create(&(threads[i]), NULL, threadFunction, (void *)&(chunks[i]));
+        //(void)threadFunction((void *)&(chunks[i]));
+    }
+    //pthread_join(threads[0], NULL);
+    //pthread_join(threads[1], NULL);
+    //pthread_join(threads[2], NULL);
+    //pthread_join(threads[3], NULL);
+    for(int i = 0; i < noofch; ++i){
+        pthread_join(threads[i], NULL);
+    }
+    
 #else
+    //for(int i = 0; i < noofch; ++i){
+    //    //lag::multiplyMxPartial(a, b, c, chunks[i]);
+    //    (void)threadFunction((void *)&(chunks[i]));
+    //}
 	lag::multiplyMx(a, b, c);
 #endif
 }
@@ -36,7 +70,15 @@ void runTest(){
 int main(){
     printf("%s\n", NAME);
 
-    a.newMatrix(100, 100);
+    #ifdef INTMX
+        a.setIntMatrix(true);
+        b.setIntMatrix(true);
+        c.setIntMatrix(true);
+    #endif
+
+    c.newMatrix(MXSIZE, MXSIZE);
+
+    a.newMatrix(MXSIZE, MXSIZE);
     a.loadTestValues();
     
     //a.setValue(0, 0, 4.0f);
@@ -46,7 +88,7 @@ int main(){
     //a.setValue(1, 1, 1.0f);
     //a.setValue(2, 1, 0.0f);
 
-    b.newMatrix(100, 100);
+    b.newMatrix(MXSIZE, MXSIZE);
     b.loadTestValues();
     //b.setValue(0, 0, 2.0f);
     //b.setValue(1, 0, 3.0f);
@@ -57,17 +99,28 @@ int main(){
 
     //c.newMatrix(2, 2);
 
-    clock_t tStart = clock();
+    clock_t tStart = clock(); // doesnt work for threads, use system time command instead
     { // Timed section
         //lag::multiplyMx(a, b, c);
     	runTest();
     }
-    double tEnd = (double)(clock() - tStart)/CLOCKS_PER_SEC;
+    clock_t tStop = clock();
+    double tEnd = ((double)(tStop - tStart)) / (double)CLOCKS_PER_SEC;
     tEnd *= 1000.0f; //ms
-    printf("Exe time = %0.3fms\n", tEnd);
+    
+    #if 0
+    printf("MX A:\n");
+    lag::prontMatrix(a);
+    printf("MX B:\n");
+    lag::prontMatrix(b);
+    printf("MX A*B:\n");
+    lag::prontMatrix(c);
+    
+    printf("Correct: \n");
+    lag::multiplyMx(a, b, c);
+    lag::prontMatrix(c);
+    #endif
 
-    //lag::prontMatrix(a);
-    //lag::prontMatrix(b);
-    //lag::prontMatrix(c);
+    //printf("Exe time = %0.3fms\n", tEnd);
     return 0;
 }
