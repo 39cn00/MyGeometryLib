@@ -5,11 +5,12 @@
 //#define PTHREAD
 #define FORK
 //#define INTMX
-#define MXSIZE 1000
+#define MXSIZE 10
 
 #ifdef FORK
 #define NAME "Fork"
 #include <unistd.h>
+#include <sys/wait.h>
 #elifdef PTHREAD
 #define NAME "pThread"
 #include <pthread.h>
@@ -42,6 +43,24 @@ void runTest(){
         chunks[i].y_end = (MXSIZE / noofch) * (i + 1);
     }
 #ifdef FORK
+    int no = 0;
+    int id;
+    for(int i = 0; i < noofch; ++i){
+        no = i;
+        id = fork();
+        if(id == 0){
+            break;
+        }
+    }
+
+    printf("ID %d, no %d\n", id, no);
+    (void)threadFunction((void *)&(chunks[no]));
+    if(id > 0){
+        int st = 0;
+        wait(&st);
+    }else{
+        exit(0);
+    }
 
 #elifdef PTHREAD
 
@@ -108,7 +127,7 @@ int main(){
     double tEnd = ((double)(tStop - tStart)) / (double)CLOCKS_PER_SEC;
     tEnd *= 1000.0f; //ms
     
-    #if 0
+    #if MXSIZE < 15
     printf("MX A:\n");
     lag::prontMatrix(a);
     printf("MX B:\n");

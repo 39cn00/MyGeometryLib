@@ -20,6 +20,12 @@ install:
 uninstall:
 	make clean
 
+${OUTPUTFILR}:
+	make all
+
+runTimed: ${OUTPUTFILR}
+	time ./${OUTPUTFILR}
+
 clean:
 	rm -f *.o
 	rm -f ${OUTPUTFILR}
