@@ -2,7 +2,7 @@
 #include <time.h>
 #include "lageometry.h"
 
-#define PTHREAD
+//#define PTHREAD
 
 #ifdef PTHREAD
 #define NAME "pThread"
@@ -16,8 +16,10 @@ lag::Dmatrixf b;
 lag::Dmatrixf c;
 
 void * threadFunction(void * arg){
-	MxChunk * chunk = (MxChunk *)arg;
-	lag::multiplyMxPartial(a, b, c *chunk);
+	lag::MxChunk * chunk = (lag::MxChunk *)arg;
+	lag::multiplyMxPartial(a, b, c, *chunk);
+
+    return nullptr;
 }
 
 void runTest(){

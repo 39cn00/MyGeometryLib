@@ -292,23 +292,31 @@ namespace lag{
         float getValuef(float x, float y);
     };
 
+    union MXdata{
+        int _int;
+        double _double;
+    };
+
     struct Dmatrixf
     {
         size_t w = 0;
         size_t h = 0;
 
-        float * mxData = nullptr;
+        bool intMatrix = false;
+
+        MXdata * mxData = nullptr;
 
         ~Dmatrixf(){delete[]  mxData;}
 
         void newMatrix(size_t width, size_t height);
         void reSize(size_t width, size_t height);
 
-        float getValue(unsigned int x, unsigned int y)const;
-        void setValue(unsigned int x, unsigned int y, float v);
+        MXdata getValue(unsigned int x, unsigned int y)const;
+        void setValue(unsigned int x, unsigned int y, MXdata v);
 
-        inline float fgetValue(unsigned int x, unsigned int y)const {    return *(this->mxData + (this->w * y + x));}
-        inline void fsetValue(unsigned int x, unsigned int y, float v){    *(this->mxData + (this->w * y + x)) = v;}
+        inline MXdata fgetValue(unsigned int x, unsigned int y)const {    return *(this->mxData + (this->w * y + x));}
+        inline void fsetValue(unsigned int x, unsigned int y, MXdata v){    *(this->mxData + (this->w * y + x)) = v;}
+        inline void setIntMatrix(bool im) {this->intMatrix = im;}
     
         void loadTestValues();
     };
@@ -321,6 +329,7 @@ namespace lag{
     void fastMultiply(mat3 & mA, mat3 & mB, mat3 & mC);
 
     void multiplyMx(const Dmatrixf & a, const Dmatrixf & b, Dmatrixf & c);
+    void multiplyMxI(const Dmatrixf & a, const Dmatrixf & b, Dmatrixf & c);
 
     struct MxChunk{
         int x_start;
@@ -330,6 +339,7 @@ namespace lag{
         int y_end;
     };
     void multiplyMxPartial(const Dmatrixf & a, const Dmatrixf & b, Dmatrixf & c, const MxChunk & chunk);
+    void multiplyMxPartialI(const Dmatrixf & a, const Dmatrixf & b, Dmatrixf & c, const MxChunk & chunk);
 
     void prontMatrix(const float (&matrix)[4][4]);
     void prontMatrix(const mat3 & matrix);

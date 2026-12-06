@@ -1,7 +1,7 @@
 cc := g++
 SRCS := main.cpp lageometry.cpp
 OBJS := main.o lageometry.o
-OUTPUTFILR := test
+OUTPUTFILR := test.out
 FLAGS := -g -O0 -lpthread
 
 all: ${OBJS}

@@ -41,6 +41,11 @@ void lag::fastMultiply(mat3 &mA, mat3 &mB, mat3 &mC)
 
 void lag::multiplyMx(const Dmatrixf &a, const Dmatrixf &b, Dmatrixf &c)
 {
+    if(c.intMatrix == true){
+        lag::multiplyMxI(a, b, c);
+        return;
+    }
+
     if(b.h != a.w) return;
 
     if(c.w != b.w || c.h != a.h){
@@ -49,20 +54,77 @@ void lag::multiplyMx(const Dmatrixf &a, const Dmatrixf &b, Dmatrixf &c)
 
     for(int i = 0; i < c.w; ++i){
         for(int j = 0; j < c.h; ++j){
-            float sum = 0.0f;
+            double sum = 0.0f;
 
             for(int k = 0; k < a.w; ++k){
-                float av = a.getValue(k, i);
-                float bv = b.getValue(j, k);
+                double av = a.getValue(k, i)._double;
+                double bv = b.getValue(j, k)._double;
                 sum += av * bv;
             }
 
-            c.setValue(i, j, sum);
+            MXdata tmp; tmp._double = sum;
+            c.setValue(i, j, tmp);
+        }
+    }
+}
+
+void lag::multiplyMxI(const Dmatrixf &a, const Dmatrixf &b, Dmatrixf &c)
+{
+    if(b.h != a.w) return;
+
+    if(c.w != b.w || c.h != a.h){
+        c.reSize(b.w, a.h);
+    }
+    
+    MXdata tmp; 
+    for(int i = 0; i < c.w; ++i){
+        for(int j = 0; j < c.h; ++j){
+            int sum = 0.0f;
+
+            for(int k = 0; k < a.w; ++k){
+                int av = a.getValue(k, i)._int;
+                int bv = b.getValue(j, k)._int;
+                sum += av * bv;
+            }
+
+            tmp._int = sum;
+            c.setValue(i, j, tmp);
         }
     }
 }
 
 void lag::multiplyMxPartial(const Dmatrixf &a, const Dmatrixf &b, Dmatrixf &c, const MxChunk &chunk)
+{
+    if(c.intMatrix == true){
+        lag::multiplyMxPartialI(a, b, c, chunk);
+        return;
+    }
+    if(b.h != a.w) return;
+
+    if(c.w != b.w || c.h != a.h){
+        c.reSize(b.w, a.h);
+    }
+
+    if(chunk.x_end >= c.w || chunk.y_end >= c.h) return;
+
+    MXdata tmp; 
+    for(int i = chunk.x_start; i < chunk.x_end; ++i){
+        for(int j = chunk.y_start; j < chunk.y_end; ++j){
+            double sum = 0.0f;
+
+            for(int k = 0; k < a.w; ++k){
+                double av = a.getValue(k, i)._double;
+                double bv = b.getValue(j, k)._double;
+                sum += av * bv;
+            }
+
+            tmp._double = sum;
+            c.setValue(i, j, tmp);
+        }
+    }
+}
+
+void lag::multiplyMxPartialI(const Dmatrixf &a, const Dmatrixf &b, Dmatrixf &c, const MxChunk &chunk)
 {
     if(b.h != a.w) return;
 
@@ -72,17 +134,19 @@ void lag::multiplyMxPartial(const Dmatrixf &a, const Dmatrixf &b, Dmatrixf &c, c
 
     if(chunk.x_end >= c.w || chunk.y_end >= c.h) return;
 
+    MXdata tmp; 
     for(int i = chunk.x_start; i < chunk.x_end; ++i){
         for(int j = chunk.y_start; j < chunk.y_end; ++j){
-            float sum = 0.0f;
+            int sum = 0.0f;
 
             for(int k = 0; k < a.w; ++k){
-                float av = a.getValue(k, i);
-                float bv = b.getValue(j, k);
+                int av = a.getValue(k, i)._int;
+                int bv = b.getValue(j, k)._int;
                 sum += av * bv;
             }
 
-            c.setValue(i, j, sum);
+            tmp._int = sum;
+            c.setValue(i, j, tmp);
         }
     }
 }
@@ -118,7 +182,12 @@ void lag::prontMatrix(const Dmatrixf &matrix)
     for(int i = 0; i < matrix.w; ++i){
         printf("| ");
         for(int j = 0; j < matrix.h; ++j){
-            printf(" %.1f ", matrix.getValue(i, j));
+            if(matrix.intMatrix == true){
+                printf(" %d ", matrix.getValue(i, j)._int);
+            }
+            else {
+                printf(" %lf ", matrix.getValue(i, j)._double);
+            }
         }
         printf("|\n");
     }
@@ -454,7 +523,7 @@ float lag::PerlinNoice::getValuef(float x, float y)
 
 void lag::Dmatrixf::newMatrix(size_t width, size_t height)
 {
-    this->mxData = new float[width * height];
+    this->mxData = new MXdata[width * height];
 
     this->w = width;
     this->h = height;
@@ -466,16 +535,19 @@ void lag::Dmatrixf::reSize(size_t width, size_t height)
     this->newMatrix(width, height);
 }
 
-float lag::Dmatrixf::getValue(unsigned int x, unsigned int y) const 
+lag::MXdata lag::Dmatrixf::getValue(unsigned int x, unsigned int y) const 
 {
     if(x >= this->w || y >= this->h){
-        return NAN;
+        MXdata tmp;
+        if(this->intMatrix == true) tmp._int = 0;
+        else tmp._double = NAN;
+        return tmp;
     }
     
     return *(this->mxData + (this->w * y + x));
 }
 
-void lag::Dmatrixf::setValue(unsigned int x, unsigned int y, float v)
+void lag::Dmatrixf::setValue(unsigned int x, unsigned int y, lag::MXdata v)
 {
     if(x >= this->w || y >= this->h){
         return;
@@ -486,19 +558,20 @@ void lag::Dmatrixf::setValue(unsigned int x, unsigned int y, float v)
 
 void lag::Dmatrixf::loadTestValues()
 {
-    float *beg = this->mxData;
-    float *end = beg + this->w * this->h;
+    MXdata *beg = this->mxData;
+    MXdata *end = beg + this->w * this->h;
 
-    float l = 1.0f, n = 1.0f;
+    if(this->intMatrix == true){
+        int counter = 0;
+        for(; beg < end; ++beg){
+            (*beg)._int = counter;
+            counter = (counter + 1) % 100;
+        }
+    }else{
+        double angle = 0.0f;
 
-    for(; beg < end; ++beg){
-        *beg = l + n;
-        l = n;
-        n = *beg;
-
-        if(n > 1e10){
-            n -= 0.9f * n;
-            l = n;
+        for(; beg < end; ++beg){
+            (*beg)._double = sin(angle += 0.01f);
         }
     }
 }
