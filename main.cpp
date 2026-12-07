@@ -3,9 +3,9 @@
 #include "lageometry.h"
 
 //#define PTHREAD
-#define FORK
+//#define FORK
 //#define INTMX
-#define MXSIZE 10
+#define MXSIZE 100
 
 #ifdef FORK
 #define NAME "Fork"

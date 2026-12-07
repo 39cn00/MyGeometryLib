@@ -51,8 +51,9 @@ void lag::multiplyMx(const Dmatrixf &a, const Dmatrixf &b, Dmatrixf &c)
     if(c.w != b.w || c.h != a.h){
         c.reSize(b.w, a.h);
     }
-
+#pragma omp parallel for
     for(int i = 0; i < c.w; ++i){
+#pragma omp parallel for
         for(int j = 0; j < c.h; ++j){
             double sum = 0.0f;
 
@@ -77,7 +78,9 @@ void lag::multiplyMxI(const Dmatrixf &a, const Dmatrixf &b, Dmatrixf &c)
     }
     
     MXdata tmp; 
+#pragma omp parallel for
     for(int i = 0; i < c.w; ++i){
+#pragma omp parallel for
         for(int j = 0; j < c.h; ++j){
             int sum = 0.0f;
 
@@ -108,7 +111,9 @@ void lag::multiplyMxPartial(const Dmatrixf &a, const Dmatrixf &b, Dmatrixf &c, c
     if(chunk.x_end > c.w || chunk.y_end > c.h) return;
 
     MXdata tmp; 
+#pragma omp parallel for
     for(int i = chunk.x_start; i < chunk.x_end; ++i){
+#pragma omp parallel for
         for(int j = chunk.y_start; j < chunk.y_end; ++j){
             double sum = 0.0f;
 
@@ -134,9 +139,11 @@ void lag::multiplyMxPartialI(const Dmatrixf &a, const Dmatrixf &b, Dmatrixf &c, 
 
     if(chunk.x_end > c.w || chunk.y_end > c.h) return;
 
-    MXdata tmp; 
+    MXdata tmp;
+#pragma omp parallel for 
     for(int i = chunk.x_start; i < chunk.x_end; ++i){
-        for(int j = chunk.y_start; j < chunk.y_end; ++j){
+#pragma omp parallel for
+	for(int j = chunk.y_start; j < chunk.y_end; ++j){
             int sum = 0.0f;
 
             for(int k = 0; k < a.w; ++k){
@@ -569,9 +576,10 @@ void lag::Dmatrixf::loadTestValues()
         }
     }else{
         double angle = 0.0f;
+	const double step = M_PI / 180.0f;
 
         for(; beg < end; ++beg){
-            (*beg)._double = sin(angle += 0.01f);
+            (*beg)._double = sin(angle += step);
         }
     }
 }
